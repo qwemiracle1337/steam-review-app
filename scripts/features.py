@@ -347,12 +347,7 @@ def compute_v2_features_pandas(df):
     daily["game_avg_len_30d"] = np.where(daily["rev_30d"] > 0, daily["len_30d"] / np.maximum(daily["rev_30d"], 1.0), 200.0).astype(np.float32)
     daily["game_avg_pt_30d"] = np.where(daily["rev_30d"] > 0, daily["pt_30d"] / np.maximum(daily["rev_30d"], 1.0), 1000.0).astype(np.float32)
 
-    # Drift-invariant relative historical helpful rate: ratio to global past helpful rate on [d-365, d-30]
-    glob = (
-        daily.groupby("review_date", as_index=False)
-        .agg(g_rev=("rev_30d", "sum"))
-        .sort_values("review_date")
-    )
+    # Drift-invariant relative historical helpful rate: ratio to median past helpful rate on [d-365, d-30]
     raw_hlp_rate = ((hlp_past + 15.0 * 0.25) / (rev_past + 15.0)).astype(np.float32)
     daily["_raw_hlp_rate"] = raw_hlp_rate
     date_med_rate = daily.groupby("review_date")["_raw_hlp_rate"].transform("median").clip(lower=0.05)

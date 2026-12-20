@@ -391,18 +391,20 @@ def plot_roc_pr_curves(
     return out
 
 
-def plot_feature_correlations(corr_df: pd.DataFrame, n_rows: int, out_path: str | pathlib.Path) -> pathlib.Path:
-    """Render clean monochromatic correlation heatmap of cold-start features and target label."""
-    import numpy as np
-
+def plot_feature_correlations(
+    corr_df: pd.DataFrame,
+    n_rows: int,
+    out_path: str | pathlib.Path,
+    subtitle: str = "train EN 2018–2019",
+) -> pathlib.Path:
+    """Render diverging coolwarm correlation heatmap of cold-start features and target label."""
     labels = list(corr_df.columns)
     vals = corr_df.to_numpy(dtype=float)
-    abs_vals = np.abs(vals)
 
     fig, ax = plt.subplots(figsize=(8.6, 6.8), dpi=160)
-    im = ax.imshow(abs_vals, cmap="Blues", vmin=0.0, vmax=0.45)
+    im = ax.imshow(vals, cmap="coolwarm", vmin=-1.0, vmax=1.0)
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Сила связи |r| (Пирсон)", fontsize=9.5)
+    cbar.set_label("Корреляция Пирсона (r)", fontsize=9.5)
 
     ax.set_xticks(range(len(labels)))
     ax.set_yticks(range(len(labels)))
@@ -412,12 +414,18 @@ def plot_feature_correlations(corr_df: pd.DataFrame, n_rows: int, out_path: str 
     for i in range(len(labels)):
         for j in range(len(labels)):
             v = vals[i, j]
-            txt_color = "white" if abs(v) > 0.25 else "#0F172A"
-            ax.text(j, i, f"{v:+.2f}", ha="center", va="center", fontsize=8.5, fontweight="bold", color=txt_color)
+            if abs(v - 1.0) < 1e-6:
+                txt = "1"
+            elif abs(v) < 0.005:
+                txt = "0"
+            else:
+                txt = f"{v:.2f}"
+            txt_color = "white" if abs(v) > 0.65 else "#0F172A"
+            ax.text(j, i, txt, ha="center", va="center", fontsize=9, fontweight="bold", color=txt_color)
 
     n_str = f"{n_rows:,}".replace(",", " ")
     ax.set_title(
-        f"Корреляция cold-start признаков и таргета is_helpful\n(ClickHouse, EN 2018–2020, n = {n_str})",
+        f"Корреляция cold-start признаков и таргета is_helpful\n({subtitle}, n = {n_str})",
         fontsize=11,
         fontweight="bold",
         pad=12,

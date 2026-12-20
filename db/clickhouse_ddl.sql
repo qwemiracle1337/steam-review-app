@@ -79,15 +79,15 @@ scored AS (
         neg_share,
         avg(neg_reviews) OVER (
             PARTITION BY app_id ORDER BY review_date
-            ROWS BETWEEN 30 PRECEDING AND 1 PRECEDING
+            RANGE BETWEEN 30 PRECEDING AND 1 PRECEDING
         ) AS baseline_mean,
         stddevPop(neg_reviews) OVER (
             PARTITION BY app_id ORDER BY review_date
-            ROWS BETWEEN 30 PRECEDING AND 1 PRECEDING
+            RANGE BETWEEN 30 PRECEDING AND 1 PRECEDING
         ) AS baseline_std,
         count() OVER (
             PARTITION BY app_id ORDER BY review_date
-            ROWS BETWEEN 30 PRECEDING AND 1 PRECEDING
+            RANGE BETWEEN 30 PRECEDING AND 1 PRECEDING
         ) AS baseline_days
     FROM daily
 )
@@ -101,7 +101,7 @@ SELECT
     round((neg_reviews - baseline_mean) / nullIf(baseline_std, 0), 2) AS neg_z_score
 FROM scored
 WHERE baseline_days >= 7
-  AND daily_reviews >= 50
+  AND daily_reviews >= 30
   AND neg_share >= 0.50
   AND (neg_reviews - baseline_mean) / nullIf(baseline_std, 0) >= 3.0
 ORDER BY neg_z_score DESC
