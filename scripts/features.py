@@ -210,3 +210,180 @@ def build_tabular_gbt_pipeline(
         seed=42,
     )
     return Pipeline(stages=[assembler, gbt])
+
+
+V2_TEXT_STRUCT_COLS: list[str] = [
+    "line_count_log1p",
+    "has_bbcode",
+    "has_pros_cons",
+    "question_count",
+    "avg_word_len",
+    "digit_ratio",
+]
+
+V2_GAME_CONTEXT_COLS: list[str] = [
+    "game_age_log1p",
+    "game_rev_30d_log1p",
+    "game_rev_7d_log1p",
+    "game_surge_ratio",
+    "game_neg_share_30d",
+    "game_hist_helpful_rate",
+    "len_vs_game_log_ratio",
+    "pt_vs_game_log_ratio",
+    "is_contrarian",
+    "neg_x_len",
+    "author_reviews_per_game",
+    "playtime_ratio_to_len",
+    "hour_sin",
+    "hour_cos",
+]
+
+
+def get_v2_feature_cols() -> list[str]:
+    """Return full v2 strictly cold-start feature set (v1 + text structure + past-only game context)."""
+    return NUMERIC_COLD_START_BASE + NUMERIC_SNAPSHOT_AUTHOR + V2_TEXT_STRUCT_COLS + V2_GAME_CONTEXT_COLS
+
+
+def compute_v2_features_pandas(df):
+    """Build v1 + v2 strictly cold-start features on a Pandas DataFrame (with zero future leakage).
+
+    Rolling game-context features are aggregated strictly over prior days:
+      - 7d / 30d traffic, negativity, length & playtime: [d-30, d-1] and [d-7, d-1]
+      - historical smoothed helpful rate: [d-365, d-30] (30-day lag avoids right-censoring overlap)
+    """
+    import numpy as np
+    import pandas as pd
+
+    out = df.copy()
+    txt = out["review"].fillna("").astype(str)
+    char_len = txt.str.len().astype(np.float32)
+    word_cnt = txt.str.split().str.len().astype(np.float32)
+    upper_cnt = txt.str.count(r"[A-Z]").astype(np.float32)
+    exclam_cnt = txt.str.count("!").clip(upper=20).astype(np.float32)
+    quest_cnt = txt.str.count(r"\?").clip(upper=20).astype(np.float32)
+    line_cnt = txt.str.count("\n").astype(np.float32)
+    digit_cnt = txt.str.count(r"\d").astype(np.float32)
+
+    has_bbcode = txt.str.contains(r"\[(?:h1|h2|b|u|i|list|\*|url|spoiler)\]", case=False, regex=True).astype(np.float32)
+    has_pros_cons = txt.str.contains(
+        r"(?:\bpros\b|\bcons\b|\bverdict\b|\btl;?dr\b|\d{1,2}/10|(?:^|\n)\s*[-*]\s)",
+        case=False,
+        regex=True,
+    ).astype(np.float32)
+
+    pt_raw = pd.to_numeric(out["author_playtime_at_review"], errors="coerce")
+    pt_missing = pt_raw.isna().astype(np.float32)
+    pt_clean = pt_raw.fillna(0.0).clip(lower=0.0).astype(np.float32)
+
+    games_clean = pd.to_numeric(out["author_num_games_owned"], errors="coerce").fillna(0.0).clip(lower=0.0).astype(np.float32)
+    revs_clean = pd.to_numeric(out["author_num_reviews"], errors="coerce").fillna(0.0).clip(lower=0.0).astype(np.float32)
+
+    out["review_len_log1p"] = np.log1p(char_len)
+    out["word_count_log1p"] = np.log1p(word_cnt)
+    out["caps_ratio"] = np.where(char_len > 0, upper_cnt / np.maximum(char_len, 1.0), 0.0).astype(np.float32)
+    out["exclam_count"] = exclam_cnt
+    out["playtime_at_review_log1p"] = np.log1p(pt_clean)
+    out["playtime_missing_flag"] = pt_missing
+    out["recommended_int"] = out["recommended"].fillna(False).astype(np.float32)
+    out["steam_purchase_int"] = out["steam_purchase"].fillna(False).astype(np.float32)
+    out["received_for_free_int"] = out["received_for_free"].fillna(False).astype(np.float32)
+    out["early_access_int"] = out["written_during_early_access"].fillna(False).astype(np.float32)
+    out["num_games_log1p"] = np.log1p(games_clean)
+    out["num_reviews_log1p"] = np.log1p(revs_clean)
+
+    # v2 text structure
+    out["line_count_log1p"] = np.log1p(line_cnt)
+    out["has_bbcode"] = has_bbcode
+    out["has_pros_cons"] = has_pros_cons
+    out["question_count"] = quest_cnt
+    out["avg_word_len"] = (char_len / np.maximum(word_cnt, 1.0)).clip(upper=30.0).astype(np.float32)
+    out["digit_ratio"] = np.where(char_len > 0, digit_cnt / np.maximum(char_len, 1.0), 0.0).astype(np.float32)
+
+    # Strictly past-only rolling daily game statistics
+    out["review_date"] = pd.to_datetime(out["review_date"])
+    out["_char_len"] = char_len
+    out["_pt_clean"] = pt_clean
+    out["_neg_int"] = 1.0 - out["recommended_int"]
+
+    daily = (
+        out.groupby(["app_id", "review_date"], as_index=False)
+        .agg(
+            d_rev=("label", "size"),
+            d_neg=("_neg_int", "sum"),
+            d_len=("_char_len", "sum"),
+            d_pt=("_pt_clean", "sum"),
+            d_hlp=("label", "sum"),
+        )
+        .sort_values(["app_id", "review_date"])
+    )
+
+    first_dt = daily.groupby("app_id")["review_date"].transform("min")
+    daily["game_age_days"] = (daily["review_date"] - first_dt).dt.days.clip(lower=0).astype(np.float32)
+
+    # Compute time-based rolling sums strictly over prior days via daily reindex per app_id or shifted rolling
+    g = daily.set_index("review_date").groupby("app_id", sort=False)
+
+    r30 = g[["d_rev", "d_neg", "d_len", "d_pt"]].rolling("30D", closed="left").sum().reset_index()
+    r7 = g[["d_rev"]].rolling("7D", closed="left").sum().reset_index().rename(columns={"d_rev": "rev_7d"})
+    r365 = g[["d_rev", "d_hlp"]].rolling("365D", closed="left").sum().reset_index().rename(columns={"d_rev": "rev_365d", "d_hlp": "hlp_365d"})
+    r30_hlp = g[["d_rev", "d_hlp"]].rolling("30D", closed="left").sum().reset_index().rename(columns={"d_rev": "rev_30d_b", "d_hlp": "hlp_30d_b"})
+
+    daily = daily[["app_id", "review_date", "game_age_days"]].reset_index(drop=True)
+    daily["rev_30d"] = r30["d_rev"].fillna(0.0).to_numpy(dtype=np.float32)
+    daily["neg_30d"] = r30["d_neg"].fillna(0.0).to_numpy(dtype=np.float32)
+    daily["len_30d"] = r30["d_len"].fillna(0.0).to_numpy(dtype=np.float32)
+    daily["pt_30d"] = r30["d_pt"].fillna(0.0).to_numpy(dtype=np.float32)
+    daily["rev_7d"] = r7["rev_7d"].fillna(0.0).to_numpy(dtype=np.float32)
+
+    # Historical helpful rate strictly on [d-365, d-30] (lagged by 30d so no right-censoring overlap)
+    rev_past = (r365["rev_365d"].fillna(0.0) - r30_hlp["rev_30d_b"].fillna(0.0)).clip(lower=0.0).to_numpy(dtype=np.float32)
+    hlp_past = (r365["hlp_365d"].fillna(0.0) - r30_hlp["hlp_30d_b"].fillna(0.0)).clip(lower=0.0).to_numpy(dtype=np.float32)
+
+    daily["game_age_log1p"] = np.log1p(daily["game_age_days"].clip(upper=365.0))
+    daily["game_rev_30d_log1p"] = np.log1p(daily["rev_30d"])
+    daily["game_rev_7d_log1p"] = np.log1p(daily["rev_7d"])
+    daily["game_surge_ratio"] = ((daily["rev_7d"] / 7.0) / ((daily["rev_30d"] / 30.0) + 1.0)).clip(upper=20.0).astype(np.float32)
+    daily["game_neg_share_30d"] = np.where(daily["rev_30d"] > 0, daily["neg_30d"] / np.maximum(daily["rev_30d"], 1.0), 0.15).astype(np.float32)
+    daily["game_avg_len_30d"] = np.where(daily["rev_30d"] > 0, daily["len_30d"] / np.maximum(daily["rev_30d"], 1.0), 200.0).astype(np.float32)
+    daily["game_avg_pt_30d"] = np.where(daily["rev_30d"] > 0, daily["pt_30d"] / np.maximum(daily["rev_30d"], 1.0), 1000.0).astype(np.float32)
+
+    # Drift-invariant relative historical helpful rate: ratio to global past helpful rate on [d-365, d-30]
+    glob = (
+        daily.groupby("review_date", as_index=False)
+        .agg(g_rev=("rev_30d", "sum"))
+        .sort_values("review_date")
+    )
+    raw_hlp_rate = ((hlp_past + 15.0 * 0.25) / (rev_past + 15.0)).astype(np.float32)
+    daily["_raw_hlp_rate"] = raw_hlp_rate
+    date_med_rate = daily.groupby("review_date")["_raw_hlp_rate"].transform("median").clip(lower=0.05)
+    daily["game_hist_helpful_rate"] = (daily["_raw_hlp_rate"] / date_med_rate).clip(0.2, 4.0).astype(np.float32)
+    daily.drop(columns=["_raw_hlp_rate"], inplace=True)
+
+    join_cols = [
+        "app_id",
+        "review_date",
+        "game_age_log1p",
+        "game_rev_30d_log1p",
+        "game_rev_7d_log1p",
+        "game_surge_ratio",
+        "game_neg_share_30d",
+        "game_avg_len_30d",
+        "game_avg_pt_30d",
+        "game_hist_helpful_rate",
+    ]
+    out = out.merge(daily[join_cols], on=["app_id", "review_date"], how="left")
+
+    out["len_vs_game_log_ratio"] = (out["review_len_log1p"] - np.log1p(out["game_avg_len_30d"].clip(lower=1.0))).astype(np.float32)
+    out["pt_vs_game_log_ratio"] = (out["playtime_at_review_log1p"] - np.log1p(out["game_avg_pt_30d"].clip(lower=1.0))).astype(np.float32)
+    out["is_contrarian"] = np.abs(out["recommended_int"] - (1.0 - out["game_neg_share_30d"])).astype(np.float32)
+    out["neg_x_len"] = ((1.0 - out["recommended_int"]) * out["review_len_log1p"]).astype(np.float32)
+    out["author_reviews_per_game"] = (revs_clean / (games_clean + 1.0)).clip(upper=10.0).astype(np.float32)
+    out["playtime_ratio_to_len"] = (out["playtime_at_review_log1p"] / (out["review_len_log1p"] + 1.0)).astype(np.float32)
+
+    ts = pd.to_numeric(out["timestamp_created"], errors="coerce").fillna(0).astype(np.int64)
+    hour = ((ts % 86400) / 3600.0).astype(np.float32)
+    out["hour_sin"] = np.sin(2.0 * np.pi * hour / 24.0).astype(np.float32)
+    out["hour_cos"] = np.cos(2.0 * np.pi * hour / 24.0).astype(np.float32)
+
+    out.drop(columns=["_char_len", "_pt_clean", "_neg_int", "game_avg_len_30d", "game_avg_pt_30d"], inplace=True)
+    return out

@@ -1,0 +1,222 @@
+{
+  "winner_v2": "Ensemble_v2",
+  "ensemble_cb_weight": 0.5,
+  "best_threshold_val": 0.25,
+  "train_rows": 2690625,
+  "val_rows": 1385364,
+  "test_rows": 1514281,
+  "fit_sec": {
+    "lgb_v1": 25.8,
+    "lgb_v2": 47.1,
+    "cb_v2": 265.17
+  },
+  "winner_val": {
+    "pr_auc": 0.40978,
+    "roc_auc": 0.70084,
+    "base_rate": 0.19352,
+    "top5_precision": 0.62199,
+    "top5_lift": 3.21,
+    "top10_precision": 0.50868,
+    "top10_lift": 2.63,
+    "top20_precision": 0.40162,
+    "top20_lift": 2.08,
+    "threshold": 0.25,
+    "tn": 833924,
+    "fp": 283346,
+    "fn": 122119,
+    "tp": 145975,
+    "precision": 0.34001,
+    "recall": 0.54449,
+    "f1": 0.41862
+  },
+  "winner_test": {
+    "pr_auc": 0.36648,
+    "roc_auc": 0.6843,
+    "base_rate": 0.17672,
+    "top5_precision": 0.55311,
+    "top5_lift": 3.13,
+    "top10_precision": 0.4547,
+    "top10_lift": 2.57,
+    "top20_precision": 0.35958,
+    "top20_lift": 2.03,
+    "threshold": 0.25,
+    "tn": 865954,
+    "fp": 380730,
+    "fn": 113447,
+    "tp": 154150,
+    "precision": 0.2882,
+    "recall": 0.57605,
+    "f1": 0.38419
+  },
+  "comparison": [
+    {
+      "model_name": "Spark_GBT_v1 (12 фич)",
+      "val_pr_auc": 0.37476,
+      "val_roc_auc": 0.673,
+      "test_pr_auc": 0.34745,
+      "test_roc_auc": 0.6771,
+      "test_f1": 0.37151,
+      "top5_precision": 0.5313,
+      "top5_lift": 3.01
+    },
+    {
+      "model_name": "LightGBM_v1 (12 фич)",
+      "val_pr_auc": 0.38012,
+      "val_roc_auc": 0.67564,
+      "test_pr_auc": 0.35156,
+      "test_roc_auc": 0.67912,
+      "test_f1": 0.37392,
+      "top5_precision": 0.54057,
+      "top5_lift": 3.06
+    },
+    {
+      "model_name": "LightGBM_v2 (32+app_id)",
+      "val_pr_auc": 0.40482,
+      "val_roc_auc": 0.69884,
+      "test_pr_auc": 0.36283,
+      "test_roc_auc": 0.69088,
+      "test_f1": 0.3879,
+      "top5_precision": 0.54994,
+      "top5_lift": 3.11
+    },
+    {
+      "model_name": "CatBoost_v2 (текст+32+app)",
+      "val_pr_auc": 0.40344,
+      "val_roc_auc": 0.69715,
+      "test_pr_auc": 0.35069,
+      "test_roc_auc": 0.66691,
+      "test_f1": 0.36236,
+      "top5_precision": 0.53792,
+      "top5_lift": 3.04
+    },
+    {
+      "model_name": "Ensemble_v2 (CB+LGB)",
+      "val_pr_auc": 0.40978,
+      "val_roc_auc": 0.70084,
+      "test_pr_auc": 0.36648,
+      "test_roc_auc": 0.6843,
+      "test_f1": 0.38419,
+      "top5_precision": 0.55311,
+      "top5_lift": 3.13
+    }
+  ],
+  "segments_test": [
+    {
+      "segment": "steam_purchase",
+      "value": "false",
+      "n_rows": 274937,
+      "pos_rate": 0.212,
+      "precision": 0.3111,
+      "recall": 0.6449,
+      "f1": 0.4197
+    },
+    {
+      "segment": "steam_purchase",
+      "value": "true",
+      "n_rows": 1239344,
+      "pos_rate": 0.1689,
+      "precision": 0.2815,
+      "recall": 0.5569,
+      "f1": 0.374
+    },
+    {
+      "segment": "recommended",
+      "value": "false",
+      "n_rows": 100636,
+      "pos_rate": 0.4734,
+      "precision": 0.4841,
+      "recall": 0.9856,
+      "f1": 0.6493
+    },
+    {
+      "segment": "recommended",
+      "value": "true",
+      "n_rows": 1413645,
+      "pos_rate": 0.1556,
+      "precision": 0.2448,
+      "recall": 0.4873,
+      "f1": 0.3259
+    },
+    {
+      "segment": "written_during_early_access",
+      "value": "false",
+      "n_rows": 1347188,
+      "pos_rate": 0.1752,
+      "precision": 0.2906,
+      "recall": 0.5652,
+      "f1": 0.3838
+    },
+    {
+      "segment": "written_during_early_access",
+      "value": "true",
+      "n_rows": 167093,
+      "pos_rate": 0.1888,
+      "precision": 0.2737,
+      "recall": 0.657,
+      "f1": 0.3864
+    }
+  ],
+  "top_features": [
+    {
+      "feature": "neg_x_len",
+      "importance": 13.42714377017327
+    },
+    {
+      "feature": "review",
+      "importance": 10.867455293830663
+    },
+    {
+      "feature": "app_id_str",
+      "importance": 10.139288398850203
+    },
+    {
+      "feature": "game_hist_helpful_rate",
+      "importance": 9.04808786774237
+    },
+    {
+      "feature": "game_rev_7d_log1p",
+      "importance": 7.6377943205264645
+    },
+    {
+      "feature": "game_age_log1p",
+      "importance": 6.407377292361282
+    },
+    {
+      "feature": "game_neg_share_30d",
+      "importance": 5.812349088423107
+    },
+    {
+      "feature": "recommended_int",
+      "importance": 4.822405815359835
+    },
+    {
+      "feature": "num_games_log1p",
+      "importance": 3.845761673683944
+    },
+    {
+      "feature": "is_contrarian",
+      "importance": 3.8429297652235896
+    },
+    {
+      "feature": "line_count_log1p",
+      "importance": 3.8074456165163486
+    },
+    {
+      "feature": "num_reviews_log1p",
+      "importance": 3.6703321045252224
+    },
+    {
+      "feature": "review_len_log1p",
+      "importance": 3.1387914594117454
+    },
+    {
+      "feature": "game_surge_ratio",
+      "importance": 3.1338543131008945
+    },
+    {
+      "feature": "pt_vs_game_log_ratio",
+      "importance": 2.108089898342969
+    }
+  ],
+  "total_v2_sec": 658.46
+}

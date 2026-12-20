@@ -324,60 +324,64 @@ def plot_roc_pr_curves(
     full_test_roc_auc: float,
     threshold: float,
     out_path: str | pathlib.Path,
+    model_label: str = "GBT_tabular",
 ) -> pathlib.Path:
-    """Two-panel Precision-Recall and ROC curves from real saved test predictions sample."""
+    """Two-panel Precision-Recall and ROC curves on Test (full or sample)."""
     import numpy as np
     from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score, roc_curve
 
     y_true = np.asarray(y_true)
     y_prob = np.asarray(y_prob)
+    n_eval = len(y_true)
     base_rate = float(y_true.mean())
 
     prec, rec, pr_thrs = precision_recall_curve(y_true, y_prob)
     fpr, tpr, roc_thrs = roc_curve(y_true, y_prob)
-    sample_pr = float(average_precision_score(y_true, y_prob))
-    sample_roc = float(roc_auc_score(y_true, y_prob))
+    eval_pr = float(average_precision_score(y_true, y_prob))
+    eval_roc = float(roc_auc_score(y_true, y_prob))
 
-    # Locate operating point closest to threshold
     pr_idx = int(np.argmin(np.abs(pr_thrs - threshold)))
     roc_idx = int(np.argmin(np.abs(roc_thrs - threshold)))
 
+    is_full = n_eval >= 1_000_000
+    lbl_pr = f"{model_label} ({eval_pr:.4f})" if is_full else f"{model_label} (сэмпл 100k: {eval_pr:.3f})"
+    lbl_roc = f"{model_label} ({eval_roc:.4f})" if is_full else f"{model_label} (сэмпл 100k: {eval_roc:.3f})"
+
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.6), dpi=160)
 
-    # Panel 1: PR curve
-    axes[0].plot(rec, prec, color="#2563EB", lw=2.2, label=f"GBT_tabular (сэмпл 100k: {sample_pr:.3f})")
+    axes[0].plot(rec, prec, color="#2563EB", lw=2.2, label=lbl_pr)
     axes[0].axhline(base_rate, color="#94A3B8", linestyle="--", lw=1.3, label=f"Случайная лента ({base_rate:.3f})")
     axes[0].scatter([rec[pr_idx]], [prec[pr_idx]], color="#EF4444", s=55, zorder=5, label=f"Порог {threshold:.2f}")
     axes[0].set_xlim(0, 1.02)
     axes[0].set_ylim(0, 1.02)
     axes[0].set_xlabel("Recall", fontsize=10)
     axes[0].set_ylabel("Precision", fontsize=10)
-    axes[0].set_title(f"PR-кривая (полный Test PR-AUC = {full_test_pr_auc:.4f})", fontsize=10.8, fontweight="bold")
+    axes[0].set_title(f"PR-кривая (Test PR-AUC = {full_test_pr_auc:.4f})", fontsize=10.8, fontweight="bold")
     axes[0].spines["top"].set_visible(False)
     axes[0].spines["right"].set_visible(False)
     axes[0].grid(alpha=0.25)
     axes[0].legend(loc="upper right", fontsize=8.5, frameon=True, facecolor="white", edgecolor="#E2E8F0")
 
-    # Panel 2: ROC curve
-    axes[1].plot(fpr, tpr, color="#10B981", lw=2.2, label=f"GBT_tabular (сэмпл 100k: {sample_roc:.3f})")
+    axes[1].plot(fpr, tpr, color="#10B981", lw=2.2, label=lbl_roc)
     axes[1].plot([0, 1], [0, 1], color="#94A3B8", linestyle="--", lw=1.3, label="Случайная модель (0.500)")
     axes[1].scatter([fpr[roc_idx]], [tpr[roc_idx]], color="#EF4444", s=55, zorder=5, label=f"Порог {threshold:.2f}")
     axes[1].set_xlim(0, 1.02)
     axes[1].set_ylim(0, 1.02)
     axes[1].set_xlabel("False Positive Rate", fontsize=10)
     axes[1].set_ylabel("True Positive Rate (Recall)", fontsize=10)
-    axes[1].set_title(f"ROC-кривая (полный Test ROC-AUC = {full_test_roc_auc:.4f})", fontsize=10.8, fontweight="bold")
+    axes[1].set_title(f"ROC-кривая (Test ROC-AUC = {full_test_roc_auc:.4f})", fontsize=10.8, fontweight="bold")
     axes[1].spines["top"].set_visible(False)
     axes[1].spines["right"].set_visible(False)
     axes[1].grid(alpha=0.25)
     axes[1].legend(loc="lower right", fontsize=8.5, frameon=True, facecolor="white", edgecolor="#E2E8F0")
 
-    fig.suptitle(
-        "Кривые качества ранжирования на реальном сэмпле Test (n = 100 000 из 1 514 281)",
-        fontsize=11.5,
-        fontweight="bold",
-        y=1.02,
+    n_str = f"{n_eval:,}".replace(",", " ")
+    suptitle = (
+        f"Кривые качества ранжирования на полном Test (n = {n_str})"
+        if is_full
+        else f"Кривые качества ранжирования на сэмпле Test (n = {n_str} из 1 514 281)"
     )
+    fig.suptitle(suptitle, fontsize=11.5, fontweight="bold", y=1.02)
 
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -388,16 +392,17 @@ def plot_roc_pr_curves(
 
 
 def plot_feature_correlations(corr_df: pd.DataFrame, n_rows: int, out_path: str | pathlib.Path) -> pathlib.Path:
-    """Render clean annotated correlation heatmap of cold-start features and target label."""
+    """Render clean monochromatic correlation heatmap of cold-start features and target label."""
     import numpy as np
 
     labels = list(corr_df.columns)
     vals = corr_df.to_numpy(dtype=float)
+    abs_vals = np.abs(vals)
 
     fig, ax = plt.subplots(figsize=(8.6, 6.8), dpi=160)
-    im = ax.imshow(vals, cmap="RdBu_r", vmin=-0.5, vmax=0.5)
+    im = ax.imshow(abs_vals, cmap="Blues", vmin=0.0, vmax=0.45)
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Корреляция Пирсона r", fontsize=9.5)
+    cbar.set_label("Сила связи |r| (Пирсон)", fontsize=9.5)
 
     ax.set_xticks(range(len(labels)))
     ax.set_yticks(range(len(labels)))
@@ -407,7 +412,7 @@ def plot_feature_correlations(corr_df: pd.DataFrame, n_rows: int, out_path: str 
     for i in range(len(labels)):
         for j in range(len(labels)):
             v = vals[i, j]
-            txt_color = "white" if abs(v) > 0.34 else "#0F172A"
+            txt_color = "white" if abs(v) > 0.25 else "#0F172A"
             ax.text(j, i, f"{v:+.2f}", ha="center", va="center", fontsize=8.5, fontweight="bold", color=txt_color)
 
     n_str = f"{n_rows:,}".replace(",", " ")
@@ -736,4 +741,78 @@ def build_plotly_dashboard(
     out = pathlib.Path(out_html)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html_doc, encoding="utf-8")
+    return out
+
+
+def plot_v1_vs_v2_comparison(comp_df: pd.DataFrame, out_path: str | pathlib.Path) -> pathlib.Path:
+    """Side-by-side comparison of v1 baseline vs v2 feature-engineered models on full Test."""
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.8), dpi=160)
+
+    models = list(comp_df["model_name"])
+    x = list(range(len(models)))
+    w = 0.36
+
+    b1 = axes[0].bar([i - w / 2 for i in x], comp_df["test_pr_auc"], width=w, label="PR-AUC (Test)", color="#2563EB")
+    b2 = axes[0].bar([i + w / 2 for i in x], comp_df["test_roc_auc"], width=w, label="ROC-AUC (Test)", color="#10B981")
+    for bar in b1:
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#1E3A8A")
+    for bar in b2:
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#065F46")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(models, rotation=16, ha="right", fontsize=8.8)
+    axes[0].set_ylim(0, 0.88)
+    axes[0].set_ylabel("Значение метрики", fontsize=9.8)
+    axes[0].set_title("Качество на полном Test (1.51 млн строк)", fontsize=11, fontweight="bold", pad=10)
+    axes[0].spines["top"].set_visible(False)
+    axes[0].spines["right"].set_visible(False)
+    axes[0].legend(frameon=False, loc="upper right", fontsize=8.5)
+    axes[0].grid(axis="y", alpha=0.25)
+
+    colors = ["#94A3B8" if "v1" in m else "#2563EB" for m in models]
+    b3 = axes[1].bar(x, comp_df["top5_precision"] * 100.0, width=0.52, color=colors)
+    for bar, lift in zip(b3, comp_df["top5_lift"]):
+        h = bar.get_height()
+        axes[1].text(bar.get_x() + bar.get_width() / 2, h + 1.2, f"{h:.1f}%\n({lift:.2f}×)", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#0F172A")
+    axes[1].axhline(17.67, color="#DC2626", linestyle="--", lw=1.2, label="Случайная лента (17.7%)")
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(models, rotation=16, ha="right", fontsize=8.8)
+    axes[1].set_ylim(0, max(comp_df["top5_precision"] * 100.0) * 1.24)
+    axes[1].set_ylabel("Precision@Top-5%, %", fontsize=9.8)
+    axes[1].set_title("Доля полезных отзывов в Top-5%", fontsize=11, fontweight="bold", pad=10)
+    axes[1].spines["top"].set_visible(False)
+    axes[1].spines["right"].set_visible(False)
+    axes[1].legend(frameon=False, loc="upper left", fontsize=8.5)
+    axes[1].grid(axis="y", alpha=0.25)
+
+    out = pathlib.Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(w_pad=2.8)
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return out
+
+
+def plot_feature_importance(imp_df: pd.DataFrame, out_path: str | pathlib.Path, title: str | None = None) -> pathlib.Path:
+    """Horizontal bar chart of top feature importances for v2 model."""
+    top = imp_df.head(15).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(9.6, 5.4), dpi=160)
+    vals = top["importance"].to_numpy(dtype=float)
+    max_v = float(vals.max()) if len(vals) else 1.0
+    ax.barh(top["feature"], vals, color="#2563EB", height=0.72)
+    for idx, v in enumerate(vals):
+        ax.text(v + max_v * 0.015, idx, f"{v:.2f}", va="center", ha="left", fontsize=8.5, fontweight="bold", color="#0F172A")
+    ax.set_xlim(0, max_v * 1.18)
+    ax.set_xlabel("Важность признака (%)", fontsize=10)
+    ax.set_title(title or "Топ-15 признаков модели v2 (Feature Importance)", fontsize=11.5, fontweight="bold", pad=10)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="x", alpha=0.25)
+
+    out = pathlib.Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
     return out
