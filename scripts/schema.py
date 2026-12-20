@@ -177,7 +177,9 @@ def convert_csv_to_parquet_duckdb(
                     quote='"',
                     escape='"',
                     null_padding=true,
-                    ignore_errors=true
+                    ignore_errors=true,
+                    max_line_size=16777216,
+                    parallel=false
                 )
             )
             TO '{target_file.as_posix()}'
