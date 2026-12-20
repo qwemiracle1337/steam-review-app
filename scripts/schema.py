@@ -139,6 +139,7 @@ def convert_csv_to_parquet_duckdb(
     target_file = out_path / "steam_reviews_stage.parquet"
 
     con = duckdb.connect()
+    cols_map = ", ".join(f"'column{i:02d}': 'VARCHAR'" for i in range(23))
     try:
         con.execute(
             f"""
@@ -169,14 +170,14 @@ def convert_csv_to_parquet_duckdb(
                     TRY_CAST(column22 AS DOUBLE)  AS author_last_played
                 FROM read_csv(
                     '{pathlib.Path(csv_path).as_posix()}',
+                    columns={{{cols_map}}},
                     header=false,
                     skip=1,
                     delim=',',
                     quote='"',
                     escape='"',
                     null_padding=true,
-                    ignore_errors=true,
-                    all_varchar=true
+                    ignore_errors=true
                 )
             )
             TO '{target_file.as_posix()}'
