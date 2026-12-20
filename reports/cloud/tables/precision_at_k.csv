@@ -1,0 +1,4 @@
+top_k_pct,score_cutoff,selected_reviews,base_helpful_rate,precision_at_k,lift_vs_random
+Top 5%,0.5635,76880,0.1767,0.5313,3.01
+Top 10%,0.4225,152313,0.1767,0.4368,2.47
+Top 20%,0.3228,303297,0.1767,0.3443,1.95

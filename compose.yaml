@@ -14,7 +14,6 @@ services:
         hard: 262144
     volumes:
       - clickhouse_data:/var/lib/clickhouse
-      - ./sql/clickhouse_ddl.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
 
 volumes:
   clickhouse_data:

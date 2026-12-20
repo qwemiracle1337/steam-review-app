@@ -1,0 +1,42 @@
+{
+  "run_timestamp_utc": "2026-12-20T06:05:59.028214+00:00",
+  "bucket": "radaev-steam-ml-2026",
+  "csv_size_mb": 7793.22,
+  "parquet_size_mb": 3927.97,
+  "compression_ratio": 1.98,
+  "cold_cache_sec": 45.529,
+  "warm_cache_sec": 0.83,
+  "in_memory_table_scan": true,
+  "cleaning_stats": {
+    "total_raw": 21747371,
+    "dropped_bad_votes_helpful": 2,
+    "dropped_bad_author_games": 5,
+    "dropped_bad_author_reviews": 2,
+    "dropped_short_or_empty_text": 2554284,
+    "dropped_bad_timestamp_year": 81171,
+    "total_clean": 19114495,
+    "total_dropped": 2632876,
+    "kept_pct": 87.89
+  },
+  "sample_report": {
+    "fraction": 0.25,
+    "before_total": 2690625,
+    "after_total": 673617,
+    "before_pos_rate": 0.3296,
+    "after_pos_rate": 0.3289,
+    "abs_diff_pp": 0.0702
+  },
+  "winner_model": "GBT_tabular",
+  "best_threshold_val": 0.3,
+  "test_pr_auc": 0.34745,
+  "test_roc_auc": 0.6771,
+  "test_precision": 0.31696,
+  "test_recall": 0.44874,
+  "test_f1": 0.37151,
+  "reproducibility": {
+    "n_checked": 1000,
+    "max_abs_diff": 0.0,
+    "exact_match": true
+  },
+  "total_pipeline_sec": 5043.31
+}

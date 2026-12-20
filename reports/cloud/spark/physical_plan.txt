@@ -1,0 +1,65 @@
+== Physical Plan ==
+AdaptiveSparkPlan (11)
++- HashAggregate (10)
+   +- Exchange (9)
+      +- HashAggregate (8)
+         +- InMemoryTableScan (1)
+               +- InMemoryRelation (2)
+                     +- * Project (7)
+                        +- * Filter (6)
+                           +- * Filter (5)
+                              +- * ColumnarToRow (4)
+                                 +- Scan parquet  (3)
+
+
+(1) InMemoryTableScan
+Output [1]: [label#279]
+Arguments: [label#279]
+
+(2) InMemoryRelation
+Arguments: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, ... 14 more fields], StorageLevel(disk, memory, 1 replicas)
+
+(3) Scan parquet 
+Output [27]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280]
+Batched: true
+Location: InMemoryFileIndex [file:/home/jupyter/project/steam-review-app/data/processed/steam_reviews_parquet]
+PushedFilters: [IsNotNull(language), IsNotNull(timestamp_created), IsNotNull(review_date), EqualTo(language,english), LessThanOrEqual(timestamp_created,1608833091), GreaterThanOrEqual(review_date,2018-01-01), LessThanOrEqual(review_date,2019-12-31)]
+ReadSchema: struct<row_idx:bigint,app_id:int,app_name:string,review_id:bigint,language:string,review:string,timestamp_created:bigint,timestamp_updated:bigint,recommended:boolean,votes_helpful:bigint,votes_funny:bigint,weighted_vote_score:double,comment_count:bigint,steam_purchase:boolean,received_for_free:boolean,written_during_early_access:boolean,author_steamid:bigint,author_num_games_owned:bigint,author_num_reviews:bigint,author_playtime_forever:double,author_playtime_last_two_weeks:double,author_playtime_at_review:double,author_last_played:double,review_ts:timestamp,review_date:date,label:int>
+
+(4) ColumnarToRow [codegen id : 1]
+Input [27]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280]
+
+(5) Filter [codegen id : 1]
+Input [27]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280]
+Condition : ((((((isnotnull(language#258) AND isnotnull(timestamp_created#260L)) AND isnotnull(review_date#278)) AND (language#258 = english)) AND (timestamp_created#260L <= 1608833091)) AND (review_date#278 >= 2018-01-01)) AND (review_date#278 <= 2019-12-31))
+
+(6) Filter [codegen id : 1]
+Input [27]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280]
+Condition : UDF(label#279, rand(42))
+
+(7) Project [codegen id : 1]
+Output [39]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280, LOG1P(cast(length(coalesce(review#259, )) as double)) AS review_len_log1p#491, LOG1P(greatest(cast(size(split(trim(coalesce(review#259, ), None), \s+, -1), false) as double), 0.0)) AS word_count_log1p#492, CASE WHEN (length(coalesce(review#259, )) > 0) THEN (cast(length(regexp_replace(coalesce(review#259, ), [^A-Z], , 1)) as double) / cast(length(coalesce(review#259, )) as double)) ELSE 0.0 END AS caps_ratio#493, least(cast((length(coalesce(review#259, )) - length(regexp_replace(coalesce(review#259, ), !, , 1))) as double), 20.0) AS exclam_count#494, CASE WHEN isnull(author_playtime_at_review#275) THEN 1.0 ELSE 0.0 END AS playtime_missing_flag#495, CASE WHEN (isnull(author_playtime_at_review#275) OR (author_playtime_at_review#275 < 0.0)) THEN 0.0 ELSE LOG1P(author_playtime_at_review#275) END AS playtime_at_review_log1p#496, CASE WHEN (isnull(cast(author_num_games_owned#271L as double)) OR (cast(author_num_games_owned#271L as double) < 0.0)) THEN 0.0 ELSE LOG1P(cast(author_num_games_owned#271L as double)) END AS num_games_log1p#497, CASE WHEN (isnull(cast(author_num_reviews#272L as double)) OR (cast(author_num_reviews#272L as double) < 0.0)) THEN 0.0 ELSE LOG1P(cast(author_num_reviews#272L as double)) END AS num_reviews_log1p#498, coalesce(cast(recommended#262 as double), 0.0) AS recommended_int#499, coalesce(cast(steam_purchase#267 as double), 0.0) AS steam_purchase_int#500, coalesce(cast(received_for_free#268 as double), 0.0) AS received_for_free_int#501, coalesce(cast(written_during_early_access#269 as double), 0.0) AS early_access_int#502]
+Input [27]: [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, label#279, year#280]
+
+(8) HashAggregate
+Input [1]: [label#279]
+Keys [1]: [label#279]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#5682L]
+Results [2]: [label#279, count#5683L]
+
+(9) Exchange
+Input [2]: [label#279, count#5683L]
+Arguments: hashpartitioning(label#279, 32), ENSURE_REQUIREMENTS, [plan_id=1202]
+
+(10) HashAggregate
+Input [2]: [label#279, count#5683L]
+Keys [1]: [label#279]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#5096L]
+Results [2]: [label#279, count(1)#5096L AS count#5056L]
+
+(11) AdaptiveSparkPlan
+Output [2]: [label#279, count#5056L]
+Arguments: isFinalPlan=false
+

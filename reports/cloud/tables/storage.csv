@@ -1,0 +1,3 @@
+layer,format,compression,size_mb,ratio_vs_csv
+raw_csv,CSV,none,7793.22,1.0
+processed_parquet,Parquet (partitionBy year),snappy,3927.97,1.98

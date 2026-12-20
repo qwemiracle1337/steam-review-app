@@ -1,0 +1,2 @@
+pr_auc,roc_auc,threshold,tp,fp,tn,fn,precision,recall,f1,winner_model
+0.34745,0.6771,0.3,120081,258773,987911,147516,0.31696,0.44874,0.37151,GBT_tabular

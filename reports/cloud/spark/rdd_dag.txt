@@ -1,0 +1,16 @@
+(32) MapPartitionsRDD[131] at javaToPython at <unknown>:0 []
+ |   MapPartitionsRDD[130] at javaToPython at <unknown>:0 []
+ |   SQLExecutionRDD[129] at javaToPython at <unknown>:0 []
+ |   MapPartitionsRDD[128] at javaToPython at <unknown>:0 []
+ |   MapPartitionsRDD[127] at javaToPython at <unknown>:0 []
+ |   MapPartitionsRDD[126] at javaToPython at <unknown>:0 []
+ |   *(1) Project [row_idx#254L, app_id#255, app_name#256, review_id#257L, language#258, review#259, timestamp_created#260L, timestamp_updated#261L, recommended#262, votes_helpful#263L, votes_funny#264L, weighted_vote_score#265, comment_count#266L, steam_purchase#267, received_for_free#268, written_during_early_access#269, author_steamid#270L, author_num_games_owned#271L, author_num_reviews#272L, author_playtime_forever#273, author_playtime_last_two_weeks#274, author_playtime_at_review#275, author_last_played#276, review_ts#277, review_date#278, ... 14 more fields]
++- *(1) Filter UDF(label#279, rand(42))
+   +- *(1) Filter ((((((isnotnull(language#258) AND isnotnull(timestamp_created#260L)) AND isnotnull(review_date#278)) AND (language#258 = english)) AND (timestamp_created#260L <= 1608833091)) AND (review_date#278 >= 2018-01-01)) AND (review_date#278 <= 2019-12-31))
+      +- *(1) ColumnarToRow
+         +- FileScan parquet [row_idx#254L,app_id#255,app_name#256,review_id#257L,language#258,review#259,timestamp_cre... MapPartitionsRDD[88] at count at <unknown>:0 []
+ |       CachedPartitions: 32; MemorySize: 165.2 MiB; DiskSize: 0.0 B
+ |   MapPartitionsRDD[87] at count at <unknown>:0 []
+ |   MapPartitionsRDD[86] at count at <unknown>:0 []
+ |   MapPartitionsRDD[85] at count at <unknown>:0 []
+ |   FileScanRDD[84] at count at <unknown>:0 []

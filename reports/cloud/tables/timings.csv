@@ -1,0 +1,9 @@
+stage,seconds
+1_kaggle_download,0.58
+3_ingest_raw,1940.66
+4_clean_anomalies,19.06
+5_write_parquet_partitioned,1092.71
+6_upload_processed_s3,34.45
+7_review_bombing_mart,32.66
+8_test_evaluation,47.42
+TOTAL_PIPELINE,5043.31
