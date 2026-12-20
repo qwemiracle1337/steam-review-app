@@ -125,7 +125,7 @@ steam-review-app/
 
 ![Корреляция cold-start признаков и таргета](reports/cloud/figures/feature_correlations.png)
 
-*Рисунок 1. Матрица корреляций cold-start признаков и таргета `is_helpful`. Сильнейшие линейные связи — отрицательная рекомендация (`r = -0.26`) и логарифм длины текста (`r = +0.21`).*
+*Матрица корреляций cold-start признаков и таргета `is_helpful`. Сильнейшие линейные связи — отрицательная рекомендация (`r = -0.26`) и логарифм длины текста (`r = +0.21`).*
 
 - Наиболее информативные cold-start сигналы: **негативная оценка** (`recommended = false`, `r = -0.26`) и **развёрнутость отзыва** (`review_len_log1p`, `r = +0.21`).
 - Мультиколлинеарность между табличными предикторами отсутствует (максимальная попарная корреляция `-0.20`).
@@ -137,7 +137,7 @@ steam-review-app/
 
 ![Архитектура обработки данных](reports/cloud/figures/architecture.png)
 
-*Рисунок 2. Архитектура системы: Yandex DataSphere (`c1.8`, Spark `local[*]`), Yandex Object Storage (S3) и OLAP-контур ClickHouse 24.8.*
+*Архитектура системы: Yandex DataSphere (`c1.8`, Spark `local[*]`), Yandex Object Storage (S3) и OLAP-контур ClickHouse 24.8.*
 
 Хранилище организовано в бакете Yandex Object Storage `radaev-steam-ml-2026` (квота 20 ГБ) по схеме Medallion (`raw` → `processed` → `marts` / `models` / `predictions` / `reports`). ClickHouse 24.8 (`MergeTree`, `PARTITION BY toYear(review_date)`, `ORDER BY (app_id, review_date, language)`) читает очищенный Parquet напрямую из S3 через `s3(...)`.
 
@@ -153,7 +153,7 @@ steam-review-app/
 
 ![Схема ETL-пайплайна](reports/cloud/figures/etl.png)
 
-*Рисунок 3. Последовательность стадий ETL и ML-пайплайна.*
+*Последовательность стадий ETL и ML-пайплайна.*
 
 ---
 
@@ -181,7 +181,7 @@ steam-review-app/
 
 ![Сжатие данных и эффект кэширования](reports/cloud/figures/storage_cache.png)
 
-*Рисунок 4. Сжатие CSV → Parquet Snappy (`1.98×`) и ускорение повторного прохода в Spark за счёт `persist()` (`54.85×`).*
+*Сжатие CSV → Parquet Snappy (`1.98×`) и ускорение повторного прохода в Spark за счёт `persist()` (`54.85×`).*
 
 ---
 
@@ -204,7 +204,7 @@ steam-review-app/
 
 ![Топ всплесков ревью-бомбинга](reports/cloud/figures/clickhouse_review_bombing.png)
 
-*Рисунок 5. Топ-10 аномальных всплесков негатива, выявленных Z-score детектором в ClickHouse за 0.224 с.*
+*Топ-10 аномальных всплесков негатива, выявленных Z-score детектором в ClickHouse за 0.224 с.*
 
 ---
 
@@ -237,7 +237,7 @@ steam-review-app/
 
 ![Сравнение моделей Baseline v1 на Validation](reports/cloud/figures/model_comparison.png)
 
-*Рисунок 6. Сравнение 6 моделей Baseline (v1) на Validation (1.38 млн строк).*
+*Сравнение 6 моделей Baseline (v1) на Validation (1.38 млн строк).*
 
 ### Улучшение модели (v2): Feature Engineering и сравнение с Baseline
 
@@ -255,11 +255,11 @@ steam-review-app/
 
 ![Сравнение v1 vs v2 на полном Test](reports/cloud/figures/v1_vs_v2_comparison.png)
 
-*Рисунок 7. Прирост качества на полном Test (`1 514 281` отзыв) после добавления признаков контекста игры и структуры текста.*
+*Прирост качества на полном Test (`1 514 281` отзыв) после добавления признаков контекста игры и структуры текста.*
 
 ![Важность признаков CatBoost v2](reports/cloud/figures/feature_importance_v2.png)
 
-*Рисунок 8. Топ-15 признаков `CatBoost_v2`. Основной вклад дали новые признаки: `neg_x_len` (`13.4%`), текст `review` (`10.9%`), `app_id` (`10.1%`), относительная историческая полезность игры (`9.0%`), недельный трафик игры (`7.6%`) и возраст релиза (`6.4%`).*
+*Топ-15 признаков `CatBoost_v2`. Основной вклад дали новые признаки: `neg_x_len` (`13.4%`), текст `review` (`10.9%`), `app_id` (`10.1%`), относительная историческая полезность игры (`9.0%`), недельный трафик игры (`7.6%`) и возраст релиза (`6.4%`).*
 
 ### Итоговая оценка на Test, кривые качества и матрица ошибок
 
@@ -276,11 +276,11 @@ steam-review-app/
 
 ![PR и ROC кривые на полном Test](reports/cloud/figures/test_curves_v2.png)
 
-*Рисунок 9. Точные PR- и ROC-кривые `Ensemble_v2` на всём массиве `test` (`1 514 281` строка).*
+*Точные PR- и ROC-кривые `Ensemble_v2` на всём массиве `test` (`1 514 281` строка).*
 
 ![Матрица ошибок v2 на полном Test](reports/cloud/figures/confusion_matrix_v2.png)
 
-*Рисунок 10. Матрица ошибок `Ensemble_v2` на полном `test` (`1 514 281` строка, порог `0.25`): `TP = 154 150` (`57.6%`), `FN = 113 447` (`42.4%`), `FP = 380 730` (`30.5%`), `TN = 865 954` (`69.5%`).*
+*Матрица ошибок `Ensemble_v2` на полном `test` (`1 514 281` строка, порог `0.25`): `TP = 154 150` (`57.6%`), `FN = 113 447` (`42.4%`), `FP = 380 730` (`30.5%`), `TN = 865 954` (`69.5%`).*
 
 Разрез качества `Ensemble_v2` на `test` по продуктовым сегментам:
 
@@ -306,7 +306,7 @@ steam-review-app/
 
 [![Превью интерактивного BI-дашборда](reports/cloud/figures/dashboard_preview.png)](reports/cloud/dashboard.html)
 
-*Рисунок 11. Превью BI-дашборда (`reports/cloud/dashboard.html`).*
+*Превью BI-дашборда (`reports/cloud/dashboard.html`).*
 
 ---
 
@@ -329,16 +329,16 @@ steam-review-app/
 
 ![Бакет Object Storage](reports/cloud/screenshots/s3_bucket.jpg)
 
-*Рисунок 12. Бакет Yandex Object Storage `radaev-steam-ml-2026` (`11.43 ГБ / 20 ГБ`, 55 объектов).*
+*Бакет Yandex Object Storage `radaev-steam-ml-2026` (`11.43 ГБ / 20 ГБ`, 55 объектов).*
 
 ![Конфигурация Dedicated ВМ](reports/cloud/screenshots/datasphere_dedicated_vm.jpg)
 
-*Рисунок 13. Выделенная конфигурация Yandex DataSphere `c1.8` (8 vCPU, 64 ГБ RAM).*
+*Выделенная конфигурация Yandex DataSphere `c1.8` (8 vCPU, 64 ГБ RAM).*
 
 ![Секреты проекта DataSphere](reports/cloud/screenshots/datasphere_secrets.jpg)
 
-*Рисунок 14. Хранение ключей S3 в разделе «Секреты» Yandex DataSphere.*
+*Хранение ключей S3 в разделе «Секреты» Yandex DataSphere.*
 
 ![Остановка ВМ DataSphere](reports/cloud/screenshots/datasphere_stopped.jpg)
 
-*Рисунок 15. Подтверждение остановки вычислений Yandex DataSphere («Неактивный», активных конфигураций нет).*
+*Подтверждение остановки вычислений Yandex DataSphere («Неактивный», активных конфигураций нет).*
