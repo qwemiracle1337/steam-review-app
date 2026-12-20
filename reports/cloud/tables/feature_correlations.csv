@@ -1,0 +1,8 @@
+,review_len_log1p,playtime_log1p,recommended,steam_purchase,received_for_free,early_access,is_helpful (target)
+review_len_log1p,1.0,-0.001,-0.1981,-0.0123,-0.0181,0.0467,0.2061
+playtime_log1p,-0.001,1.0,0.0878,0.0439,-0.05,-0.1078,-0.0262
+recommended,-0.1981,0.0878,1.0,0.0312,-0.0008,0.001,-0.2605
+steam_purchase,-0.0123,0.0439,0.0312,1.0,-0.1483,0.0473,-0.042
+received_for_free,-0.0181,-0.05,-0.0008,-0.1483,1.0,-0.008,0.005
+early_access,0.0467,-0.1078,0.001,0.0473,-0.008,1.0,0.0305
+is_helpful (target),0.2061,-0.0262,-0.2605,-0.042,0.005,0.0305,1.0

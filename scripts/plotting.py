@@ -140,11 +140,11 @@ def plot_etl_diagram(out_path: str | pathlib.Path) -> pathlib.Path:
     )
 
     boxes = [
-        (0.02, "1. Raw CSV", "23 колонки\nStructType\n8.17 ГБ", "#FEF3C7", "#D97706"),
+        (0.02, "1. Raw CSV", "23 колонки\nStructType\n7 793 МБ", "#FEF3C7", "#D97706"),
         (0.215, "2. Cleaning", "Аномалии votes,\nauthor, text>5,\nyear 2013-2021", "#E0F2FE", "#0284C7"),
-        (0.41, "3. Parquet S3", "Snappy + \npartitionBy(year)\n+ persist() cache", "#DCFCE7", "#16A34A"),
+        (0.41, "3. Parquet S3", "Snappy +\npartitionBy(year)\n+ persist() cache", "#DCFCE7", "#16A34A"),
         (0.605, "4. ML Split", "EN + -30d censor\nTrain 18-19\nVal 20H1 / Test 20H2", "#EDE9FE", "#7C3AED"),
-        (0.80, "5. Models & Marts", "LR (3 баланса) vs GBT\nPipelineModel + S3\nZ-score Mart + HTML", "#FCE7F3", "#DB2777"),
+        (0.80, "5. Models & Marts", "LR, GBT, CatBoost\nPipelineModel + S3\nZ-score Mart + HTML", "#FCE7F3", "#DB2777"),
     ]
     for x, title, sub, fc, ec in boxes:
         _draw_box(ax, x, 0.22, 0.175, 0.54, title, sub, fc, ec)
@@ -155,7 +155,7 @@ def plot_etl_diagram(out_path: str | pathlib.Path) -> pathlib.Path:
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return out
 
@@ -168,95 +168,296 @@ def plot_storage_and_cache(
     out_path: str | pathlib.Path,
 ) -> pathlib.Path:
     """Two-panel chart: CSV vs Parquet (Snappy) size and cold vs cached Spark pass duration."""
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=150)
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.4), dpi=160)
 
     # Panel 1: Storage compression
     ratio = csv_mb / max(0.01, parquet_mb)
-    axes[0].bar(["CSV (raw)", "Parquet (Snappy)"], [csv_mb, parquet_mb], color=["#F59E0B", "#10B981"])
-    axes[0].set_title(f"Сжатие данных (в {ratio:.2f}×)")
-    axes[0].set_ylabel("Размер, МБ")
+    max_mb = max(csv_mb, parquet_mb)
+    axes[0].bar(["CSV (raw)", "Parquet (Snappy)"], [csv_mb, parquet_mb], color=["#F59E0B", "#10B981"], width=0.55)
+    axes[0].set_title(f"Сжатие данных (в {ratio:.2f}×)", fontsize=11.5, fontweight="bold", pad=12)
+    axes[0].set_ylabel("Размер, МБ", fontsize=10)
+    axes[0].set_ylim(0, max_mb * 1.22)
+    axes[0].spines["top"].set_visible(False)
+    axes[0].spines["right"].set_visible(False)
+    axes[0].grid(axis="y", alpha=0.25)
     for idx, val in enumerate([csv_mb, parquet_mb]):
-        axes[0].text(idx, val * 1.02, f"{val:.1f} МБ", ha="center", va="bottom", fontsize=9, fontweight="bold")
+        axes[0].text(idx, val + max_mb * 0.03, f"{val:,.1f} МБ".replace(",", " "), ha="center", va="bottom", fontsize=9.5, fontweight="bold", color="#0F172A")
 
     # Panel 2: Cache speedup
     speedup = cold_sec / max(0.001, cached_sec)
-    axes[1].bar(["1-й проход (холодный)", "2-й проход (из кэша)"], [cold_sec, cached_sec], color=["#6366F1", "#3B82F6"])
-    axes[1].set_title(f"Эффект persist() (ускорение {speedup:.2f}×)")
-    axes[1].set_ylabel("Время, сек")
+    max_sec = max(cold_sec, cached_sec)
+    axes[1].bar(["1-й проход (холодный)", "2-й проход (из кэша)"], [cold_sec, cached_sec], color=["#6366F1", "#3B82F6"], width=0.55)
+    axes[1].set_title(f"Эффект persist() (ускорение {speedup:.2f}×)", fontsize=11.5, fontweight="bold", pad=12)
+    axes[1].set_ylabel("Время, сек", fontsize=10)
+    axes[1].set_ylim(0, max_sec * 1.22)
+    axes[1].spines["top"].set_visible(False)
+    axes[1].spines["right"].set_visible(False)
+    axes[1].grid(axis="y", alpha=0.25)
     for idx, val in enumerate([cold_sec, cached_sec]):
-        axes[1].text(idx, val * 1.02, f"{val:.2f} с", ha="center", va="bottom", fontsize=9, fontweight="bold")
+        axes[1].text(idx, val + max_sec * 0.03, f"{val:.2f} с", ha="center", va="bottom", fontsize=9.5, fontweight="bold", color="#0F172A")
 
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
-    fig.savefig(out, bbox_inches="tight")
+    fig.tight_layout(w_pad=3.0)
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return out
 
 
 def plot_model_comparison(model_comp_df: pd.DataFrame, out_path: str | pathlib.Path) -> pathlib.Path:
     """Bar chart comparing PR-AUC and ROC-AUC across balancing strategies and model families on Val."""
-    fig, ax = plt.subplots(figsize=(9.5, 4.5), dpi=150)
-    x = range(len(model_comp_df))
+    fig, ax = plt.subplots(figsize=(10.2, 4.7), dpi=160)
+    x = list(range(len(model_comp_df)))
     w = 0.36
-    ax.bar([i - w / 2 for i in x], model_comp_df["val_pr_auc"], width=w, label="PR-AUC (val)", color="#2563EB")
-    ax.bar([i + w / 2 for i in x], model_comp_df["val_roc_auc"], width=w, label="ROC-AUC (val)", color="#10B981")
-    ax.set_xticks(list(x))
-    ax.set_xticklabels(model_comp_df["model_name"], rotation=15, ha="right")
-    ax.set_ylim(0, 1.05)
-    ax.set_ylabel("Метрика")
-    ax.set_title("Сравнение моделей и стратегий балансировки на Validation")
-    ax.legend()
-    ax.grid(axis="y", alpha=0.3)
+    b1 = ax.bar([i - w / 2 for i in x], model_comp_df["val_pr_auc"], width=w, label="PR-AUC (Val)", color="#2563EB")
+    b2 = ax.bar([i + w / 2 for i in x], model_comp_df["val_roc_auc"], width=w, label="ROC-AUC (Val)", color="#10B981")
+    for bar in b1:
+        h = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#1E3A8A")
+    for bar in b2:
+        h = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#065F46")
+    ax.set_xticks(x)
+    ax.set_xticklabels(model_comp_df["model_name"], rotation=15, ha="right", fontsize=9.5)
+    ax.set_ylim(0, 0.82)
+    ax.set_ylabel("Значение метрики", fontsize=10)
+    ax.set_title("Сравнение моделей и стратегий балансировки на Validation (1.38 млн строк)", fontsize=11.5, fontweight="bold", pad=10)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(frameon=False, loc="upper right")
+    ax.grid(axis="y", alpha=0.25)
 
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return out
 
 
 def plot_threshold_curve(thr_df: pd.DataFrame, best_thr: float, out_path: str | pathlib.Path) -> pathlib.Path:
     """Plot Precision, Recall, and F1 vs probability threshold on Validation."""
-    fig, ax = plt.subplots(figsize=(8.5, 4.3), dpi=150)
-    ax.plot(thr_df["threshold"], thr_df["precision"], marker="o", label="Precision", color="#2563EB")
-    ax.plot(thr_df["threshold"], thr_df["recall"], marker="s", label="Recall", color="#10B981")
-    ax.plot(thr_df["threshold"], thr_df["f1"], marker="^", linewidth=2.2, label="F1", color="#EF4444")
-    ax.axvline(best_thr, linestyle="--", color="#111827", label=f"Best F1 thr = {best_thr:.2f}")
-    ax.set_xlabel("Порог вероятности P(helpful >= 1)")
-    ax.set_ylabel("Значение метрики")
-    ax.set_title("Подбор оптимального порога на Validation")
-    ax.set_ylim(0, 1.05)
-    ax.legend()
-    ax.grid(alpha=0.3)
+    fig, ax = plt.subplots(figsize=(8.8, 4.4), dpi=160)
+    ax.plot(thr_df["threshold"], thr_df["precision"], marker="o", markersize=5, label="Precision", color="#2563EB")
+    ax.plot(thr_df["threshold"], thr_df["recall"], marker="s", markersize=5, label="Recall", color="#10B981")
+    ax.plot(thr_df["threshold"], thr_df["f1"], marker="^", markersize=5.5, linewidth=2.3, label="F1", color="#EF4444")
+    ax.axvline(best_thr, linestyle="--", color="#111827", lw=1.4, label=f"Best F1 thr = {best_thr:.2f}")
+    ax.set_xlabel("Порог вероятности P(helpful >= 1)", fontsize=10)
+    ax.set_ylabel("Значение метрики", fontsize=10)
+    ax.set_title("Подбор оптимального порога на Validation (GBT_tabular)", fontsize=11.5, fontweight="bold", pad=10)
+    ax.set_ylim(0, 1.06)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(frameon=True, facecolor="white", edgecolor="#E2E8F0")
+    ax.grid(alpha=0.25)
 
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return out
 
 
-def plot_review_bombing_top(bombing_pd: pd.DataFrame, out_path: str | pathlib.Path) -> pathlib.Path:
-    """Horizontal bar chart of top detected review-bombing spikes by Z-score."""
-    fig, ax = plt.subplots(figsize=(9.5, 4.6), dpi=150)
-    if bombing_pd.empty:
-        ax.text(0.5, 0.5, "Всплесков ревью-бомбинга выше порога Z >= 3 не найдено", ha="center", va="center")
-        ax.axis("off")
-    else:
-        top = bombing_pd.head(10).iloc[::-1]
-        labels = [f"{r['app_name'][:28]} ({str(r['review_date'])[:10]})" for _, r in top.iterrows()]
-        ax.barh(labels, top["neg_z_score"], color="#DC2626")
-        ax.set_xlabel("Z-score всплеска негативных отзывов")
-        ax.set_title("Топ-10 аномальных всплесков негатива (детектор ревью-бомбинга)")
-        ax.grid(axis="x", alpha=0.3)
+def plot_confusion_matrix(
+    tn: int,
+    fp: int,
+    fn: int,
+    tp: int,
+    threshold: float,
+    out_path: str | pathlib.Path,
+) -> pathlib.Path:
+    """Plot clean Confusion Matrix on full Test set with absolute counts and row percentages."""
+    import numpy as np
+
+    mat = np.array([[tn, fp], [fn, tp]], dtype=float)
+    row_sums = mat.sum(axis=1, keepdims=True)
+    pct = mat / np.maximum(row_sums, 1.0) * 100.0
+
+    fig, ax = plt.subplots(figsize=(6.4, 5.2), dpi=160)
+    im = ax.imshow(pct, cmap="Blues", vmin=0, vmax=100)
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label("Доля от фактического класса, %", fontsize=9)
+
+    ax.set_xticks([0, 1])
+    ax.set_yticks([0, 1])
+    ax.set_xticklabels(["Предсказано: 0\n(Не полезный)", "Предсказано: 1\n(Полезный)"], fontsize=9.5)
+    ax.set_yticklabels(["Факт: 0\n(Не полезный)", "Факт: 1\n(Полезный)"], fontsize=9.5)
+
+    cell_names = [["TN", "FP"], ["FN", "TP"]]
+    for i in range(2):
+        for j in range(2):
+            val = int(mat[i, j])
+            p = pct[i, j]
+            txt_color = "white" if p > 55 else "#0F172A"
+            ax.text(
+                j,
+                i,
+                f"{cell_names[i][j]}\n{val:,}\n({p:.1f}%)".replace(",", " "),
+                ha="center",
+                va="center",
+                fontsize=10.5,
+                fontweight="bold",
+                color=txt_color,
+            )
+
+    total_str = f"{int(mat.sum()):,}".replace(",", " ")
+    ax.set_title(
+        f"Матрица ошибок на полном Test (n = {total_str}, порог = {threshold:.2f})",
+        fontsize=11,
+        fontweight="bold",
+        pad=12,
+    )
 
     out = pathlib.Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return out
+
+
+def plot_roc_pr_curves(
+    y_true,
+    y_prob,
+    full_test_pr_auc: float,
+    full_test_roc_auc: float,
+    threshold: float,
+    out_path: str | pathlib.Path,
+) -> pathlib.Path:
+    """Two-panel Precision-Recall and ROC curves from real saved test predictions sample."""
+    import numpy as np
+    from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score, roc_curve
+
+    y_true = np.asarray(y_true)
+    y_prob = np.asarray(y_prob)
+    base_rate = float(y_true.mean())
+
+    prec, rec, pr_thrs = precision_recall_curve(y_true, y_prob)
+    fpr, tpr, roc_thrs = roc_curve(y_true, y_prob)
+    sample_pr = float(average_precision_score(y_true, y_prob))
+    sample_roc = float(roc_auc_score(y_true, y_prob))
+
+    # Locate operating point closest to threshold
+    pr_idx = int(np.argmin(np.abs(pr_thrs - threshold)))
+    roc_idx = int(np.argmin(np.abs(roc_thrs - threshold)))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.6), dpi=160)
+
+    # Panel 1: PR curve
+    axes[0].plot(rec, prec, color="#2563EB", lw=2.2, label=f"GBT_tabular (сэмпл 100k: {sample_pr:.3f})")
+    axes[0].axhline(base_rate, color="#94A3B8", linestyle="--", lw=1.3, label=f"Случайная лента ({base_rate:.3f})")
+    axes[0].scatter([rec[pr_idx]], [prec[pr_idx]], color="#EF4444", s=55, zorder=5, label=f"Порог {threshold:.2f}")
+    axes[0].set_xlim(0, 1.02)
+    axes[0].set_ylim(0, 1.02)
+    axes[0].set_xlabel("Recall", fontsize=10)
+    axes[0].set_ylabel("Precision", fontsize=10)
+    axes[0].set_title(f"PR-кривая (полный Test PR-AUC = {full_test_pr_auc:.4f})", fontsize=10.8, fontweight="bold")
+    axes[0].spines["top"].set_visible(False)
+    axes[0].spines["right"].set_visible(False)
+    axes[0].grid(alpha=0.25)
+    axes[0].legend(loc="upper right", fontsize=8.5, frameon=True, facecolor="white", edgecolor="#E2E8F0")
+
+    # Panel 2: ROC curve
+    axes[1].plot(fpr, tpr, color="#10B981", lw=2.2, label=f"GBT_tabular (сэмпл 100k: {sample_roc:.3f})")
+    axes[1].plot([0, 1], [0, 1], color="#94A3B8", linestyle="--", lw=1.3, label="Случайная модель (0.500)")
+    axes[1].scatter([fpr[roc_idx]], [tpr[roc_idx]], color="#EF4444", s=55, zorder=5, label=f"Порог {threshold:.2f}")
+    axes[1].set_xlim(0, 1.02)
+    axes[1].set_ylim(0, 1.02)
+    axes[1].set_xlabel("False Positive Rate", fontsize=10)
+    axes[1].set_ylabel("True Positive Rate (Recall)", fontsize=10)
+    axes[1].set_title(f"ROC-кривая (полный Test ROC-AUC = {full_test_roc_auc:.4f})", fontsize=10.8, fontweight="bold")
+    axes[1].spines["top"].set_visible(False)
+    axes[1].spines["right"].set_visible(False)
+    axes[1].grid(alpha=0.25)
+    axes[1].legend(loc="lower right", fontsize=8.5, frameon=True, facecolor="white", edgecolor="#E2E8F0")
+
+    fig.suptitle(
+        "Кривые качества ранжирования на реальном сэмпле Test (n = 100 000 из 1 514 281)",
+        fontsize=11.5,
+        fontweight="bold",
+        y=1.02,
+    )
+
+    out = pathlib.Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(w_pad=2.8)
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return out
+
+
+def plot_feature_correlations(corr_df: pd.DataFrame, n_rows: int, out_path: str | pathlib.Path) -> pathlib.Path:
+    """Render clean annotated correlation heatmap of cold-start features and target label."""
+    import numpy as np
+
+    labels = list(corr_df.columns)
+    vals = corr_df.to_numpy(dtype=float)
+
+    fig, ax = plt.subplots(figsize=(8.6, 6.8), dpi=160)
+    im = ax.imshow(vals, cmap="RdBu_r", vmin=-0.5, vmax=0.5)
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label("Корреляция Пирсона r", fontsize=9.5)
+
+    ax.set_xticks(range(len(labels)))
+    ax.set_yticks(range(len(labels)))
+    ax.set_xticklabels(labels, rotation=28, ha="right", fontsize=9)
+    ax.set_yticklabels(labels, fontsize=9)
+
+    for i in range(len(labels)):
+        for j in range(len(labels)):
+            v = vals[i, j]
+            txt_color = "white" if abs(v) > 0.34 else "#0F172A"
+            ax.text(j, i, f"{v:+.2f}", ha="center", va="center", fontsize=8.5, fontweight="bold", color=txt_color)
+
+    n_str = f"{n_rows:,}".replace(",", " ")
+    ax.set_title(
+        f"Корреляция cold-start признаков и таргета is_helpful\n(ClickHouse, EN 2018–2020, n = {n_str})",
+        fontsize=11,
+        fontweight="bold",
+        pad=12,
+    )
+
+    out = pathlib.Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return out
+
+
+def plot_review_bombing_top(bombing_pd: pd.DataFrame, out_path: str | pathlib.Path, title: str | None = None) -> pathlib.Path:
+    """Horizontal bar chart of top detected review-bombing spikes by Z-score."""
+    fig, ax = plt.subplots(figsize=(10.2, 4.9), dpi=160)
+    if bombing_pd.empty:
+        ax.text(0.5, 0.5, "Всплесков ревью-бомбинга выше порога Z >= 3 не найдено", ha="center", va="center")
+        ax.axis("off")
+    else:
+        short_map = {
+            "Tom Clancy's Rainbow Six Siege": "Rainbow Six Siege",
+            "Call of Duty: Infinite Warfare": "CoD: Infinite Warfare",
+        }
+        top = bombing_pd.head(10).iloc[::-1]
+        labels = [
+            f"{short_map.get(str(r['app_name']), str(r['app_name']))} ({str(r['review_date'])[:10]})"
+            for _, r in top.iterrows()
+        ]
+        vals = top["neg_z_score"].to_numpy(dtype=float)
+        max_z = float(vals.max())
+        ax.barh(labels, vals, color="#DC2626", height=0.72)
+        for idx, val in enumerate(vals):
+            ax.text(val + max_z * 0.015, idx, f"{val:.1f}", va="center", ha="left", fontsize=8.8, fontweight="bold", color="#7F1D1D")
+        ax.set_xlim(0, max_z * 1.15)
+        ax.set_xlabel("Z-score всплеска негативных отзывов (30-дневное окно)", fontsize=10)
+        ax.set_title(title or "Топ-10 аномальных всплесков негатива (детектор ревью-бомбинга)", fontsize=11.5, fontweight="bold", pad=10)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(axis="x", alpha=0.25)
+
+    out = pathlib.Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return out
 
@@ -354,15 +555,25 @@ def build_plotly_dashboard(
 
     # Chart 4: Top-8 Review Bombing Z-score
     fig4 = go.Figure()
+    max_z = 700.0
     if not bombing_pd.empty:
+        short_map = {
+            "Tom Clancy's Rainbow Six Siege": "Rainbow Six Siege",
+            "Call of Duty: Infinite Warfare": "CoD: Infinite Warfare",
+        }
         top_b = bombing_pd.head(8).iloc[::-1]
-        b_labels = [f"{str(r['app_name'])[:22]} ({str(r['review_date'])[:10]})" for _, r in top_b.iterrows()]
+        b_labels = [
+            f"{short_map.get(str(r['app_name']), str(r['app_name']))} ({str(r['review_date'])[:10]})"
+            for _, r in top_b.iterrows()
+        ]
+        max_z = float(top_b["neg_z_score"].max())
         fig4.add_trace(
             go.Bar(
                 y=b_labels,
                 x=top_b["neg_z_score"],
                 text=[f"Z={v:.1f}" for v in top_b["neg_z_score"]],
                 textposition="outside",
+                cliponaxis=False,
                 orientation="h",
                 marker_color="#DC2626",
             )
@@ -370,8 +581,8 @@ def build_plotly_dashboard(
     fig4.update_layout(
         template="plotly_white",
         height=350,
-        margin=dict(t=20, b=45, l=210, r=55),
-        xaxis=dict(title="Z-score всплеска негативных отзывов", gridcolor="#E2E8F0"),
+        margin=dict(t=20, b=45, l=215, r=65),
+        xaxis=dict(title="Z-score всплеска негативных отзывов", range=[0, max_z * 1.24], gridcolor="#E2E8F0"),
     )
 
     c1 = pio.to_html(fig1, full_html=False, include_plotlyjs=False)
