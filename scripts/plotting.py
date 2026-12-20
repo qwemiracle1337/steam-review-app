@@ -131,7 +131,7 @@ def plot_etl_diagram(out_path: str | pathlib.Path) -> pathlib.Path:
     ax.text(
         0.5,
         0.92,
-        "Схема ETL-пайплайна и обучения модели (без Data Leakage)",
+        "Схема ETL-пайплайна и обучения модели",
         ha="center",
         va="center",
         fontsize=12.5,
