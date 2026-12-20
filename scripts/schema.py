@@ -139,6 +139,7 @@ def convert_csv_to_parquet_duckdb(
     target_file = out_path / "steam_reviews_stage.parquet"
 
     con = duckdb.connect()
+    con.execute("PRAGMA disable_progress_bar;")
     cols_map = ", ".join(f"'column{i:02d}': 'VARCHAR'" for i in range(23))
     try:
         con.execute(
