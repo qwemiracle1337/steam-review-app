@@ -174,7 +174,7 @@ def convert_csv_to_parquet_duckdb(
                     delim=',',
                     quote='"',
                     escape='"',
-                    strict_mode=false,
+                    null_padding=true,
                     ignore_errors=true,
                     all_varchar=true
                 )
