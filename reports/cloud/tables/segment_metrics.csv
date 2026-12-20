@@ -1,7 +1,0 @@
-segment,value,n_rows,pos_rate,precision,recall,f1
-steam_purchase,false,274937,0.212,0.33,0.5305,0.4069
-steam_purchase,true,1239344,0.1689,0.3127,0.426,0.3606
-recommended,false,100636,0.4734,0.4735,0.9999,0.6427
-recommended,true,1413645,0.1556,0.2603,0.3294,0.2908
-written_during_early_access,false,1347188,0.1752,0.3276,0.4295,0.3717
-written_during_early_access,true,167093,0.1888,0.2694,0.5928,0.3704

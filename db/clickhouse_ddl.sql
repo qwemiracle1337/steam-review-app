@@ -1,6 +1,6 @@
 -- =============================================================================
 -- ClickHouse OLAP DDL & Analytical Queries for Steam Reviews 2021
--- Works with Yandex Managed Service for ClickHouse or local Docker (compose.yaml)
+-- Works with Yandex Managed Service for ClickHouse or local Docker (docker-compose.yml)
 -- =============================================================================
 
 CREATE DATABASE IF NOT EXISTS steam_analytics;

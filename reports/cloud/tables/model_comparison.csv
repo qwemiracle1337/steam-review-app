@@ -1,7 +1,0 @@
-model_name,fit_sec,val_pr_auc,val_roc_auc,val_f1_at_0.5,val_precision_at_0.5,val_recall_at_0.5
-CatBoost_text_tabular,82.0,0.38198,0.68009,0.38457,0.37811,0.39125
-GBT_tabular,27.24,0.37476,0.673,0.29879,0.51953,0.2097
-LR_baseline,64.39,0.35586,0.66345,0.29526,0.4929,0.21076
-LR_weighted,59.92,0.35569,0.66332,0.37445,0.37248,0.37644
-LR_undersampled,55.68,0.34685,0.65871,0.37283,0.36232,0.38396
-LR_weighted_no_snapshot,57.18,0.33962,0.6392,0.35897,0.35971,0.35823

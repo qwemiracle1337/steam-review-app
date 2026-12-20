@@ -22,7 +22,8 @@ artifacts/
 *.csv
 *.parquet
 *.snappy
-!reports/cloud/tables/*.csv
+# Local CSV tables are kept inline in README.md
+reports/cloud/tables/
 !reports/local/tables/*.csv
 
 # Spark / Hadoop temporary files
