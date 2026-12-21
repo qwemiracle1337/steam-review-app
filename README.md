@@ -7,7 +7,7 @@
 | **Дисциплина** | Автоматизация машинного обучения |
 | **Стек** | Apache Spark 4.2 (PySpark), CatBoost, DuckDB, ClickHouse 24.8 (OLAP), Yandex DataSphere (`c1.8`), Yandex Object Storage (S3), Plotly |
 | **Облачные артефакты (S3)** | [`radaev-steam-ml-2026`](https://console.yandex.cloud/folders/b1gfut3lklttod207kp8/storage/buckets/radaev-steam-ml-2026) (`11.43 ГБ / 20 ГБ`, 55 объектов) |
-| **Интерактивный дашборд** | [`reports/cloud/dashboard.html`](reports/cloud/dashboard.html) · [Превью в отчёте](#интерактивный-дашборд) |
+| **Интерактивный дашборд** | [Открыть дашборд (GitHub Pages)](https://qwemiracle1337.github.io/steam-review-app/reports/cloud/dashboard.html) · [Превью в отчёте](#интерактивный-дашборд) |
 | **Отчёт и презентация** | [`docs/Радаев_Матвей_Итоговый_проект_BigData.docx`](docs/Радаев_Матвей_Итоговый_проект_BigData.docx) · [`presentation/steam_review_bigdata.pptx`](presentation/steam_review_bigdata.pptx) |
 
 End-to-end Big Data + ML + OLAP пайплайн для витрины пользовательских отзывов Steam на полном датасете **21 747 371 строк (7 793.22 МБ CSV)**. Система решает две прикладные задачи:
@@ -305,9 +305,9 @@ steam-review-app/
 
 ### Интерактивный дашборд
 
-Дашборд собран на Plotly и сохранён как автономный HTML-файл: [`reports/cloud/dashboard.html`](reports/cloud/dashboard.html). Содержит KPI-сводку, сравнение моделей, кривые подбора порога, сегментную аналитику и таблицу всплесков ревью-бомбинга.
+Дашборд собран на Plotly, сохранён в [`reports/cloud/dashboard.html`](reports/cloud/dashboard.html) и доступен интерактивно по ссылке **[Открыть BI-дашборд](https://qwemiracle1337.github.io/steam-review-app/reports/cloud/dashboard.html)**. Содержит KPI-сводку, сравнение моделей, кривые подбора порога, сегментную аналитику и таблицу всплесков ревью-бомбинга.
 
-[![Превью интерактивного BI-дашборда](reports/cloud/figures/dashboard_preview.png)](reports/cloud/dashboard.html)
+[![Превью интерактивного BI-дашборда](reports/cloud/figures/dashboard_preview.png)](https://qwemiracle1337.github.io/steam-review-app/reports/cloud/dashboard.html)
 
 *Превью BI-дашборда (`reports/cloud/dashboard.html`).*
 
